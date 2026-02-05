@@ -1,0 +1,66 @@
+services:
+  redis:
+    image: redis:alpine
+    container_name: _redis
+    ports:
+      - "6379:6379"
+    networks:
+      - _network
+
+  php:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: _php
+    working_dir: /var/www
+    volumes:
+      - ./:/var/www
+      - ./docker/php/local.ini:/usr/local/etc/php/conf.d/local.ini
+    networks:
+      - _network
+    depends_on:
+      - redis
+
+  mysql:
+    image: mysql:8.0
+    container_name: _mysql
+    environment:
+      MYSQL_DATABASE:
+      MYSQL_USER:
+      MYSQL_PASSWORD: secret
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_INNODB_FORCE_RECOVERY: "1"
+    command: --innodb-flush-method=O_DIRECT --innodb-use-native-aio=0
+    volumes:
+      - mysql_data:/var/lib/mysql
+    ports:
+      - "3307:3306"
+    networks:
+      - _network
+
+  nginx:
+    image: nginx:alpine
+    container_name: _nginx
+    ports:
+      - "80:80"
+    volumes:
+      - ./:/var/www
+      - ./docker/nginx/nginx.conf:/etc/nginx/nginx.conf
+      - ./docker/nginx/conf.d:/etc/nginx/conf.d
+    networks:
+      - _network
+
+  mailhog:
+    image: mailhog/mailhog:latest
+    container_name: _mailhog
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+    networks:
+      - _network
+
+networks:
+  _network:
+
+volumes:
+  mysql_data:
